@@ -11,7 +11,10 @@
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
+    "build:brands": "npm run typecheck && vite build --mode default && vite build --mode kinopoisk && vite build --mode pyaterochka",
+    "build:custom": "npm run typecheck && vite build --mode custom",
     "test": "node --import tsx --test tests/core.test.ts",
+    "test:studio": "node --import tsx tests/studio.ts",
     "test:browser": "node --import tsx tests/browser.ts"
   },
   "dependencies": {

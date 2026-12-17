@@ -1,7 +1,7 @@
 import { useRef, type ReactNode } from 'react'
 import { useGameStore } from '../store'
-import { owned } from '../storage'
-import { prices } from '../puzzle'
+import { owned } from '../store/storage'
+import { prices } from '../mechanics/puzzle'
 import { Icon } from './Icon'
 export function SkinAction({ children }: { children: ReactNode }) {
   const save = useGameStore((s) => s.save)

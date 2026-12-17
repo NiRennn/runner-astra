@@ -1,14 +1,28 @@
-import type { Emit, Obstacle, Hazard, Token } from '../src/types'
+import { parseBrand } from '../src/brands/schema'
+import { base } from '../src/brands/default/config'
+import { cinema } from '../src/brands/kinopoisk/config'
+import { shop } from '../src/brands/pyaterochka/config'
+import { fruit, ticketGoal, boostSeconds, basketPoints } from '../src/mechanics/missions'
+import type { Emit, Obstacle, Hazard, Token } from '../src/engine/types'
 import { useGameStore } from '../src/store'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Track, patterns, layout, validPair, exit } from '../src/track.ts'
-import { gapCenter, elevated, roofStart, roofEnd } from '../src/roofs.ts'
-import { fixedSteps } from '../src/loop.ts'
-import { Game } from '../src/game.ts'
-import { C, points, jumpTime, shapes, roof, rampLength, car, roofGap } from '../src/config.ts'
-import { Player, collides } from '../src/player.ts'
-import { read, record } from '../src/storage.ts'
+import { Track, patterns, layout, validPair, exit } from '../src/engine/generation/track.ts'
+import { gapCenter, elevated, roofStart, roofEnd } from '../src/engine/generation/roofs.ts'
+import { fixedSteps } from '../src/engine/loop.ts'
+import { Game } from '../src/engine/game.ts'
+import {
+  C,
+  points,
+  jumpTime,
+  shapes,
+  roof,
+  rampLength,
+  car,
+  roofGap,
+} from '../src/engine/config.ts'
+import { Player, collides } from '../src/engine/physics/player.ts'
+import { read, record } from '../src/store/storage.ts'
 const tick = (g: Game, n: number) => {
   for (let i = 0; i < n; i++) g.step(C.dt)
 }
@@ -479,4 +493,44 @@ test('Покупка, сбор восьми фрагментов и открыт
   } finally {
     setState(getInitialState(), true)
   }
+})
+test('Три проекта проходят валидацию, ссылки и некорректные поля отклоняются', () => {
+  for (const b of [base, cinema, shop])
+    assert.deepEqual(parseBrand(JSON.parse(JSON.stringify(b))), b)
+  for (const logo of ['https://example.org/a.png', '/../client.svg', 'data:text/html;base64,QQ=='])
+    assert.throws(() => parseBrand({ ...base, assets: { ...base.assets, logo } }))
+  assert.throws(() => parseBrand({ ...base, id: '../client' }))
+  assert.throws(() => parseBrand({ ...base, theme: { ...base.theme, accent: 'red' } }))
+  assert.throws(() => parseBrand({ ...base, mechanic: 'invalid' }))
+})
+test('Удвоение за билеты действует только в Киномарафоне и сбрасывается при рестарте', () => {
+  for (const brand of [cinema, base, shop]) {
+    const g = new Game()
+    g.mission.reset(brand.mechanic)
+    g.start(11)
+    for (let n = 0; n < ticketGoal - 1; n++) g.collect({ kind: 'coin', x: 0, d: 0, y: 0.8 })
+    assert.equal(g.double, 0)
+    g.collect({ kind: 'coin', x: 0, d: 0, y: 0.8 })
+    assert.equal(g.double, brand === cinema ? boostSeconds : 0)
+    assert.equal(g.mission.completed, brand === cinema ? 1 : 0)
+    g.pause()
+    g.start(11)
+    assert.equal(g.mission.completed, 0)
+    assert.equal(g.mission.mode, brand.mechanic)
+    assert.equal(g.double, 0)
+  }
+})
+test('В корзине учитываются разные фрукты, бонус начисляется один раз за комплект', () => {
+  const g = new Game()
+  g.mission.reset('basket')
+  g.start(11, true, 8)
+  for (const kind of fruit) assert.ok(g.objects.some((o) => o.kind === kind))
+  assert.ok(g.objects.some((o) => o.kind === 'piece'))
+  for (const kind of ['pear', 'pear', 'orange'] as const) g.collect({ kind, x: 0, d: 0, y: 0.8 })
+  assert.equal(g.score, 0)
+  g.collect({ kind: 'apple', x: 0, d: 0, y: 0.8 })
+  assert.equal(g.score, basketPoints)
+  assert.equal(g.mission.completed, 1)
+  assert.equal(g.mission.progress, 0)
+  assert.equal(g.coins, 0)
 })

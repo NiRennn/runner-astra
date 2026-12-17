@@ -1,4 +1,4 @@
-import type { Action } from '../src/types'
+import type { Action } from '../src/engine/types'
 declare const rail: NonNullable<Window['rail']>
 declare global {
   interface Window {
@@ -81,6 +81,27 @@ async function check(prod: boolean) {
     await click('prevSkin')
     if (!prod) {
       await click('start')
+      const roll = await page.evaluate(() => {
+        const { g, world } = rail
+        g.pause()
+        g.start(11)
+        g.action('down')
+        const frames = []
+        for (let i = 0; i < 4; i++) {
+          for (let j = 0; j < 24; j++) g.step(1 / 120)
+          world.runner.pose(g.player, false, g.time, g.phase, 0)
+          if (world.runner.body.scale.toArray().some((v) => v !== 1))
+            throw new Error('Масштаб модели изменился во время кувырка')
+          frames.push(world.runner.body.rotation.x)
+        }
+        return frames
+      })
+      assert.ok(
+        roll[0] > 0 &&
+          Math.abs(roll[1] - Math.PI) < 0.01 &&
+          roll[2] > Math.PI &&
+          Math.cos(roll[3]) > 0.95,
+      )
       for (const [name, distance] of [
         ['pass', 55.9],
         ['ramp', 99],
@@ -95,8 +116,8 @@ async function check(prod: boolean) {
         if (name.startsWith('portrait-')) await page.setViewportSize({ width: 390, height: 844 })
         const status = await page.evaluate(async (end) => {
           const { gapCenter, elevated } = (await import(
-            '/src/roofs.ts' as string
-          )) as typeof import('../src/roofs')
+            '/src/engine/generation/roofs.ts' as string
+          )) as typeof import('../src/engine/generation/roofs')
           const { g, world } = rail
           g.pause()
           g.start(11)

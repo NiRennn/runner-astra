@@ -1,3 +1,4 @@
+import { BrandTitle } from './BrandTitle'
 import { SkinAction } from './SkinAction'
 import { Button } from './Button'
 import { Icon } from './Icon'
@@ -36,10 +37,7 @@ export function Menu() {
           </Button>
         </div>
       </div>
-      <h1 aria-label="Rail Dash">
-        <span data-word="RAIL">RAIL</span>
-        <span data-word="DASH">DASH</span>
-      </h1>
+      <BrandTitle />
       <SkinPicker />
       <div className="bottom">
         <SkinAction>

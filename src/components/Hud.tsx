@@ -1,4 +1,5 @@
-import { goal } from '../puzzle'
+import { Mission } from './Mission'
+import { goal } from '../mechanics/puzzle'
 import { Button } from './Button'
 import { Icon } from './Icon'
 import { useGameStore } from '../store'
@@ -33,6 +34,7 @@ export function Hud() {
         </div>
       </div>
       <div id="powers">
+        <Mission />
         {!solved && <b className="pieceCount">🧩 {pieces}/8</b>}
         {magnet > 0 && (
           <b id="magnet">

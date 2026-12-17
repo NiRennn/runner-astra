@@ -1,6 +1,6 @@
 import { useRef, useEffect } from 'react'
 import { useGameStore } from './store'
-import { launch } from './runtime'
+import { launch } from './engine/runtime'
 import { Menu } from './components/Menu'
 import { Hud } from './components/Hud'
 import { Overlay } from './components/Overlay'

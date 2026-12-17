@@ -1,3 +1,4 @@
+import { useBrand } from '../brands/active'
 const icons = {
   cup: (
     <>
@@ -89,6 +90,8 @@ const icons = {
 }
 
 export function Icon({ name }: { name: keyof typeof icons }) {
+  const coin = useBrand((s) => s.assets.coin)
+  if (name === 'coin' && coin) return <img className="coinImage" src={coin} alt="" />
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
       {icons[name]}

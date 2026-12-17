@@ -21,3 +21,10 @@ node_modules
 *.njsproj
 *.sln
 *.sw?
+releases/
+brand.json
+checks/custom-build/
+checks/test-brand.json
+checks/studio*.png
+checks/kinopoisk-*.png
+checks/pyaterochka-*.png

@@ -522,7 +522,7 @@ dialog > button {
 .puzzle button {
   aspect-ratio: 1;
   min-height: 0;
-  background-image: url(/puzzle.svg);
+  background-image: var(--puzzle, url(/puzzle.svg));
   background-size: 300% 300%;
   border: none;
   border-radius: 9px;
@@ -556,5 +556,98 @@ dialog > button {
   }
   #menu .row {
     gap: 5px;
+  }
+}
+.coinImage {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.brandTitle {
+  position: absolute;
+  top: 13%;
+  max-width: 92%;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  text-align: center;
+  gap: 1.3dvh;
+}
+.brandTitle img,
+.endLogo {
+  width: min(52vw, 33dvh);
+  height: 8dvh;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 1px #0003);
+}
+.endLogo {
+  height: 5dvh;
+  margin-top: 1dvh;
+}
+.brandTitle div {
+  line-height: 0.98;
+  text-transform: uppercase;
+  max-width: min(95vw, 68dvh);
+  color: white;
+  -webkit-text-stroke: 0.13em var(--secondary);
+  paint-order: stroke fill;
+  transform: rotate(-3deg) skew(-7deg);
+  text-shadow: 0 0.09em var(--secondary);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.brandTitle p {
+  margin: 0;
+  color: white;
+  background: var(--secondary);
+  padding: 0.5em 1em;
+  border-radius: 20px;
+  font-size: min(3.5vw, 2.1dvh);
+  border: 1px solid #ffffff99;
+}
+.branded :is(.stat, button.icon, #powers b, .wallet, .skins button, #skinName, dialog) {
+  background: var(--secondary);
+}
+.branded :is(.record small, small, #total, #medal) {
+  color: var(--accent);
+}
+.branded .panel {
+  background: linear-gradient(color-mix(in srgb, var(--secondary), white 12%), var(--secondary));
+}
+.branded .primary {
+  background: linear-gradient(color-mix(in srgb, var(--primary), white 16%), var(--primary));
+  border-color: var(--secondary);
+  color: var(--foreground);
+  text-shadow: none;
+  box-shadow:
+    inset 0 3px #ffffff38,
+    0 0.13em color-mix(in srgb, var(--primary), black 26%),
+    0 0.22em var(--secondary);
+}
+.branded .skins svg {
+  stroke: var(--accent);
+}
+.branded h1 span + span:after {
+  background-image: linear-gradient(var(--primary), var(--primary));
+}
+.branded h1 span {
+  -webkit-text-stroke-color: var(--secondary);
+}
+@media (max-aspect-ratio: 3/4) {
+  .brandTitle {
+    top: 13%;
+    gap: 0.95dvh;
+  }
+  .brandTitle p {
+    font-size: min(3.35vw, 1.9dvh);
+  }
+}
+@media (max-height: 500px) {
+  .brandTitle {
+    top: 4%;
+    gap: 2dvh;
+  }
+  .brandTitle p {
+    font-size: 11px;
   }
 }

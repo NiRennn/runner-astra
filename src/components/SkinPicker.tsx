@@ -1,6 +1,6 @@
-import { owned } from '../storage'
+import { owned } from '../store/storage'
 import { useGameStore } from '../store'
-import { skinNames } from '../config'
+import { skinNames } from '../engine/config'
 import { Button } from './Button'
 export function SkinPicker() {
   const skin = useGameStore((s) => s.preview)

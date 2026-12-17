@@ -1,0 +1,32 @@
+import type { BrandConfig } from '../schema'
+export const base: BrandConfig = {
+  version: 1,
+  id: 'default',
+  title: 'Rail Dash',
+  label: 'Rail Dash',
+  theme: {
+    primary: '#ffce04',
+    secondary: '#102954',
+    accent: '#55e9ff',
+    fog: '#fff4dd',
+    cap: '#fe3126',
+    hoodie: '#ffaf08',
+    wagon: '#ff3322',
+  },
+  route: 'rail',
+  environment: 'day',
+  mechanic: 'classic',
+  assets: {
+    logo: '',
+    billboard: '',
+    banner: '',
+    train: '',
+    backpack: '',
+    coin: '',
+    puzzle: '/puzzle.svg',
+    sky: '/sky.svg',
+    music: '/music.mp3',
+    collect: '/coin.mp3',
+    font: '',
+  },
+}

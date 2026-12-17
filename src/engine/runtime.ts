@@ -120,7 +120,7 @@ export function launch(canvas: HTMLCanvasElement) {
       settings = false
       const seed = params.has('seed') ? Number(params.get('seed')) : Math.random() * 4294967296
       store.setState({ preview: save.skin })
-      g.start(seed, !save.trained || params.has('seed'), 8 - save.pieces)
+      g.start(seed, !save.trained || params.has('seed'), 8 - save.pieces, useBrand.getState().race)
     }
     audio.soundtrack(store.getState().save.music && g.state !== PAUSED && !document.hidden)
     if (store.getState().save.sound && key !== 'pause') audio.play('click')
@@ -132,6 +132,14 @@ export function launch(canvas: HTMLCanvasElement) {
   }
   const unsubscribe = store.subscribe((state, prev) => {
     if (state.save.board !== prev.save.board) show()
+    if (
+      state.save !== prev.save &&
+      !owned(prev.save, state.save.skin) &&
+      owned(state.save, state.save.skin)
+    ) {
+      world.celebrate()
+      if (state.save.sound) audio.play('bonus')
+    }
   })
   window.addEventListener(
     'focus',

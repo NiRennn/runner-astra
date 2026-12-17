@@ -1,3 +1,4 @@
+import { Loading } from './components/Loading'
 import { useRef, useEffect } from 'react'
 import { useGameStore } from './store'
 import { launch } from './engine/runtime'
@@ -41,7 +42,7 @@ export function App() {
     <>
       <GameCanvas />
       <main data-state={screen}>
-        {screen === 'LOADING' && <section id="loading">Загружаем город…</section>}
+        {screen === 'LOADING' && <Loading progress={100} />}
         {screen === 'ERROR' && <LaunchError />}
         {screen === 'MENU' && <Menu />}
         {screen === 'RUNNING' && <Hud />}

@@ -2,7 +2,8 @@ import { Mission, boostSeconds } from '../mechanics/missions'
 import type { Item, Row, Move, Emit, Token, Hazard } from './types'
 import { C, points, speedAt, shapes } from './config'
 import { Player, collides } from './physics/player'
-import { Track, exit } from './generation/track'
+import { regular, type Race } from './settings'
+import { Track, exit, approach } from './generation/track'
 export const states = {
   LOADING: 'LOADING',
   MENU: 'MENU',
@@ -15,6 +16,7 @@ const { LOADING, MENU, RUNNING, PAUSED, GAME_OVER } = states
 const timed = ['magnet', 'double', 'immune'] as const
 export class Game {
   mission = new Mission()
+  rules = regular
   state: Phase = LOADING
   pool: Item[] = []
   objects: Item[] = []
@@ -60,18 +62,21 @@ export class Game {
     this.committed = this.newRecord = false
     this.shield = false
     this.reason = ''
-    this.speed = C.start
+    this.speed = this.rules.start
   }
   menu() {
     this.reset()
     this.state = MENU
   }
-  start(seed: number, training = true, remaining = 0) {
+  start(seed: number, training = true, remaining = 0, rules: Race = regular) {
     if (this.state === RUNNING) return
+    this.rules = { ...rules }
     this.reset()
+    // Reserve the usual working set without allocating more on every restart.
+    while (this.pool.length < 144) this.pool.push({ kind: 'coin', x: 0, d: 0, y: 0 })
     this.remaining = remaining
     this.nextPiece = 65
-    this.track = new Track(seed, training)
+    this.track = new Track(seed, training, undefined, this.rules)
     this.state = RUNNING
     this.fill()
   }
@@ -81,10 +86,12 @@ export class Game {
       this.rows.push(...rows)
       for (const o of objects) {
         const item = this.pool.pop() ?? ({ kind: 'coin', x: 0, d: 0, y: 0 } satisfies Token)
+        if (item.obstacle) delete item.meet
         item.hit = item.flying = false
         item.y = 0
         item.obstacle = item.ramp = false
         Object.assign(item, o)
+        if (item.obstacle && item.meet !== undefined) item.d += approach
         if (this.remaining && item.kind === 'coin' && item.d >= this.nextPiece) {
           item.kind = 'piece'
           this.nextPiece = item.d + 145
@@ -186,7 +193,13 @@ export class Game {
     this.time += dt
     const move = this.speed * dt
     this.distance += move
-    this.speed = speedAt(this.distance)
+    this.speed = speedAt(this.distance, this.rules)
+    for (const o of this.objects) {
+      if (o.obstacle && o.meet !== undefined) {
+        // Moving and stationary trains occupy the same interval at the encounter.
+        o.d = o.meet + Math.min(approach, (o.meet - this.distance) * 0.52)
+      }
+    }
     this.score += points(move, 0, this.double > 0)
     this.phase += dt * (10 + this.speed * 0.28)
     const p = this.player

@@ -651,3 +651,172 @@ dialog > button {
     font-size: 11px;
   }
 }
+#brand-loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(
+    ellipse at 50% 35%,
+    color-mix(in srgb, var(--accent), var(--secondary) 72%),
+    var(--secondary) 70%
+  );
+  z-index: 10;
+}
+#brand-loading:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(-63deg, #fff1 0 3px, transparent 4px 38px);
+  mask-image: linear-gradient(transparent 25%, black);
+}
+.cover {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.84;
+}
+.launch-lockup {
+  position: relative;
+  text-align: center;
+  width: min(86vw, 520px);
+  display: grid;
+  justify-items: center;
+  gap: 2.4vmin;
+  text-shadow: 0 3px 8px #081c34aa;
+}
+.launch-lockup img {
+  width: 75%;
+  height: 13vmin;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 6px #0004);
+}
+.launch-lockup strong {
+  font-size: clamp(22px, 6.8vmin, 54px);
+  line-height: 1.04;
+  transform: rotate(-3deg) skew(-7deg);
+  color: white;
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  -webkit-text-stroke: 0.12em var(--secondary);
+  paint-order: stroke fill;
+}
+.launch-lockup [role='progressbar'] {
+  margin-top: 5vmin;
+  background: #0005;
+  border: 2px solid #fff9;
+  border-radius: 20px;
+  overflow: hidden;
+  width: 64%;
+  height: 15px;
+}
+.launch-lockup i {
+  width: 100%;
+  height: 100%;
+  background: repeating-linear-gradient(-55deg, #fff3 0 9px, transparent 10px 19px), var(--primary);
+  transform-origin: left;
+  transition: transform 0.35s;
+}
+.launch-lockup span {
+  font-size: clamp(13px, 2.1vmin, 19px);
+  color: white;
+}
+#menu:has(.unlock) > :is(h1, .brandTitle) {
+  visibility: hidden;
+}
+.unlock {
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  overflow: hidden;
+  animation: unlockFade 2.1s both;
+}
+.unlock div {
+  position: absolute;
+  left: 50%;
+  top: clamp(5dvh, calc(26dvh - 13vmin), 18dvh);
+  width: max-content;
+  padding: 0.55em 1.4em;
+  background: var(--secondary);
+  border: 3px solid white;
+  box-shadow: 0 5px #0e1738;
+  border-radius: 22px;
+  text-align: center;
+  transform: translateX(-50%) rotate(-5deg);
+  animation: popIn 0.42s both;
+  font-size: clamp(13px, 2.3vmin, 26px);
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .unlock div {
+    top: 4%;
+    font-size: clamp(10px, 3.2dvh, 14px);
+  }
+}
+.unlock strong {
+  display: block;
+  color: var(--primary);
+  font-size: 1.7em;
+  text-transform: uppercase;
+}
+.unlock i {
+  position: absolute;
+  top: 56%;
+  left: 50%;
+  width: 1.3vmin;
+  height: 2.7vmin;
+  background: var(--primary);
+  animation: scatter 1.35s var(--delay) both;
+}
+.unlock i:nth-child(3n) {
+  background: var(--accent);
+}
+.unlock i:nth-child(3n + 1) {
+  background: white;
+}
+@keyframes scatter {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(9vmin);
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(var(--r)) rotate(330deg);
+  }
+}
+@keyframes popIn {
+  0% {
+    scale: 0.45;
+    opacity: 0;
+  }
+  70% {
+    scale: 1.12;
+  }
+  100% {
+    scale: 1;
+  }
+}
+@keyframes unlockFade {
+  0%,
+  78% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .unlock i {
+    display: none;
+  }
+  .unlock,
+  .unlock div {
+    animation: none;
+  }
+}

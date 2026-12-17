@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+  <defs>
+    <radialGradient id="sky"><stop stop-color="#079c69"/><stop offset="1" stop-color="#004834"/></radialGradient>
+    <pattern id="leaf" patternUnits="userSpaceOnUse" width="206" height="164" patternTransform="rotate(22)">
+      <path fill="#49d986" d="M28 103Q9 40 95 39Q79 94 28 103zM154 38Q123 50 125 91Q170 82 154 38z"/>
+    </pattern>
+    <g id="apple">
+      <path stroke="#663534" stroke-width="9" stroke-linecap="round" fill="none" d="M0 0q1-23-15-38"/>
+      <path fill="#baff70" d="M0-12q4-44 52-41Q40-10 0-12z"/>
+      <path fill="#ff3834" d="M0 1C-74-28-67 58-38 87Q-26 101 0 93Q29 101 42 79C67 38 60-27 0 1z"/>
+      <path fill="none" stroke="#ffc482" stroke-width="8" stroke-linecap="round" d="M-39 34q1-16 14-18"/>
+    </g>
+    <g id="citrus">
+      <circle r="53" fill="#ff9d0c"/><circle r="47" fill="#fff3ba"/>
+      <circle r="41" fill="#ffa619"/>
+      <path stroke="#fff3ba" stroke-width="5" d="M-45 0h90M0-45v90M-31-31l62 62M-31 31l62-62"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1600v1000H0z"/>
+  <path fill="url(#leaf)" opacity=".17" d="M0 0h1600v1000H0z"/>
+  <path fill="#1eab56" d="M0 652Q412 548 913 990Q1311 607 1600 665V1000H0z"/>
+  <path fill="#9cdc48" d="M0 925Q422 799 800 919Q1227 727 1600 882V1000H0z"/>
+  <use href="#apple" transform="translate(633 129) rotate(-23) scale(1.38)"/>
+  <use href="#citrus" transform="translate(991 193) rotate(17) scale(1.6)"/>
+  <use href="#apple" transform="translate(966 818) rotate(30) scale(1.48)"/>
+  <use href="#citrus" transform="translate(645 833) rotate(-17) scale(1.21)"/>
+  <use href="#apple" transform="translate(118 472) rotate(-27) scale(2.44)"/>
+  <use href="#citrus" transform="translate(1442 486) rotate(26) scale(2.46)"/>
+</svg>

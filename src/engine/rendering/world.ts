@@ -4,6 +4,10 @@ import type { Hazard } from '../types'
 import * as T from 'three'
 import { Camera } from './camera'
 import { Runner } from './runner'
+import { Bend } from './bend'
+import { SpeedLines } from './speed'
+import { placeAt, scenery, riverbank, type Place } from './districts'
+import { scenic } from '../settings'
 import { city } from './city'
 import { model, coins, disposeModels } from './models'
 import { shadow, disposeParts, ball } from './parts'
@@ -54,10 +58,20 @@ export class World {
   foot = 0
   lastPlayer?: Player
   private road = false
+  private landscape = scenic
+  private bend = new Bend()
+  private lines = new SpeedLines()
+  private unlock = -1
+  private beacon = new T.MeshBasicMaterial({ color: 0xffe946 })
+  private beaconShape = new T.SphereGeometry(0.098, 8, 6)
+  celebrate() {
+    this.unlock = 0
+  }
   private branding: Branding
   private sky = new T.HemisphereLight(0xfffaff, 0xffd9ec, 1.77)
   configure(brand: BrandConfig) {
     this.road = brand.route === 'road'
+    this.landscape = brand.landscape
     for (const segment of this.city) {
       segment.getObjectByName('road')!.visible = this.road
       segment.getObjectByName('rail')!.visible = !this.road
@@ -72,6 +86,8 @@ export class World {
     this.haze.material.color.copy(this.fog.color)
     this.runner.outfit(brand.theme.cap, brand.theme.hoodie)
     this.branding.configure(brand)
+    this.branding.bindMaterials((m) => this.bend.bind(m))
+    this.bend.attach(this.tokens)
   }
   constructor(canvas: HTMLCanvasElement, debug: boolean, redraw: () => void) {
     this.renderer = new T.WebGLRenderer({
@@ -120,12 +136,22 @@ export class World {
       this.scene.add(segment)
       this.city.push(segment)
     }
+    for (const name of ['bridge', 'tunnel', 'metro', 'port', 'alpine', 'canyon'] as const) {
+      const section = scenery(name)
+      this.city.forEach((tile, i) => tile.add(i === 0 ? section : section.clone()))
+    }
+    const bank = riverbank()
+    this.city.forEach((tile, i) => tile.add(i === 0 ? bank : bank.clone()))
+    this.scene.add(this.lines.mesh)
     this.tokens = coins(128)
     this.tokens.frustumCulled = false
     this.scene.add(this.tokens)
     this.branding = new Branding(this.tokens, redraw)
     this.branding.pack(this.runner.body)
-    this.city.forEach((segment, i) => this.branding.city(segment, i))
+    this.city.forEach((segment, i) => {
+      this.branding.city(segment, i)
+      this.bend.attach(segment)
+    })
     this.fx = new Array<T.Mesh & { vx: number; vy: number; vz: number; life: number }>()
     for (let i = 0; i < 48; i++) {
       const m = ball(
@@ -182,8 +208,16 @@ export class World {
           : kind === 'outline'
             ? new T.Mesh(this.boxGeo, this.outline)
             : model(kind)
-      if (['solar', 'express', 'train', 'truck'].includes(kind))
+      if (['solar', 'express', 'train', 'truck'].includes(kind)) {
         this.branding.train(m, kind === 'truck')
+        for (const s of [-1, 1]) {
+          const lamp = new T.Mesh(this.beaconShape, this.beacon)
+          lamp.name = 'beacon'
+          lamp.position.set(s * 0.74, 3.396, kind === 'truck' ? 7.92 : 8.06)
+          m.add(lamp)
+        }
+      }
+      this.bend.attach(m)
       if (kind === 'outline') m.renderOrder = 10
       this.scene.add(m)
       bin.list.push(m)
@@ -236,6 +270,7 @@ export class World {
       if (!m.userData.fade) {
         m.userData.opaque = m.material
         m.userData.fade = m.material.clone()
+        this.bend.bind(m.userData.fade)
         m.userData.fade.transparent = true
         m.userData.fade.depthWrite = false
       }
@@ -243,7 +278,7 @@ export class World {
       m.material.opacity = alpha
     } else if (m.userData.opaque) m.material = m.userData.opaque
   }
-  obstacle(kind: Hazard | 'solar' | 'express', x: number, z: number, p?: Player) {
+  obstacle(kind: Hazard | 'solar' | 'express', x: number, z: number, p?: Player, moving = false) {
     const vehicle = kind === 'train' || kind === 'express' || kind === 'solar'
     const m = this.take(this.road && vehicle ? 'truck' : kind)
     m.castShadow = true
@@ -251,7 +286,8 @@ export class World {
     m.position.set(x, 0, z)
     const s = kind === 'solar' || kind === 'express' ? shapes.train : shapes[kind]
     this.visibility(m, x, z, s.width, s.length, s.top, p)
-    for (const panel of m.children) panel.visible = m.material.opacity > 0.98
+    for (const panel of m.children)
+      panel.visible = m.material.opacity > 0.98 && (panel.name !== 'beacon' || moving)
     if (this.high) {
       const sh = this.take('shadow')
       sh.position.set(x, 0.054, z)
@@ -281,7 +317,9 @@ export class World {
     const t = menu ? this.idle : g.time
     if (this.lastPlayer !== p) {
       this.lastPlayer = p
-      this.camera.position.x = this.camera.lift = 0
+      this.camera.reset()
+      this.branding.shuffle()
+      this.unlock = -1
       this.foot = 0
       for (const m of this.fx) m.visible = false
     }
@@ -293,12 +331,48 @@ export class World {
       Math.max(0, 1 - g.crash * 3) * Math.sin(g.crash * 33),
       this.reduced,
     )
+    const effects = !menu && !this.reduced
+    this.bend.update(
+      g.distance,
+      menu || !this.landscape.curves
+        ? 0
+        : (this.reduced ? 0.6 : 1) * T.MathUtils.smoothstep(g.distance, 0, 22),
+    )
+    this.lines.update(
+      g.time,
+      effects && this.landscape.streaks ? T.MathUtils.smoothstep(g.speed, 13, 26) : 0,
+    )
+    this.beacon.color.setHex(this.reduced || Math.sin(g.time * 11) > 0 ? 0xffed81 : 0xff5d11)
     this.runner.pose(p, menu, t, g.phase, g.crash)
+    if (this.unlock >= 0 && menu) {
+      this.unlock += dt
+      const u = Math.min(1, this.unlock / 1.05)
+      if (!this.reduced) {
+        this.runner.root.rotation.y += T.MathUtils.smoothstep(u, 0, 1) * 2 * Math.PI
+        this.runner.root.position.y += Math.sin(u * Math.PI) * 0.34
+      }
+      if (u === 1) this.unlock = -1
+    }
     for (let i = 0; i < this.city.length; i++) {
       const seg = this.city[i]
       seg.position.z = ((g.distance - i * 24 + 168 - 32) % 168) - 168 + 32
       seg.visible =
         seg.position.z > (this.high ? -103 : -68) && seg.position.z < this.camera.position.z + 13
+      if (!seg.visible) continue
+      const chunk = Math.round((g.distance - seg.position.z) / 24)
+      const place: Place = menu ? this.landscape.first : placeAt(this.landscape, chunk)
+      const open = place !== 'bridge' && place !== 'tunnel'
+      for (const group of seg.children) {
+        if (group.name === 'rail' || group.name === 'road') continue
+        group.visible =
+          group.name === place ||
+          (open && group.name === 'banner') ||
+          (group.name === 'riverbank' &&
+            !menu &&
+            open &&
+            placeAt(this.landscape, chunk - 1) === 'bridge')
+      }
+      this.branding.assign(i, chunk, open)
     }
     // Fade out before the nearest edge of a newly visible tile or train ramp.
     const distance = this.high ? 66 : 46
@@ -318,7 +392,7 @@ export class World {
         if (o.hit || z < -96) continue
         if (o.obstacle) {
           const train = o.x > 0 ? 'express' : o.x < 0 ? 'train' : 'solar'
-          this.obstacle(o.kind === 'train' ? train : o.kind, o.x, z, p)
+          this.obstacle(o.kind === 'train' ? train : o.kind, o.x, z, p, o.meet !== undefined)
           if (o.ramp) {
             const ramp = this.take('ramp')
             const center = z + (car + rampLength) / 2
@@ -372,6 +446,10 @@ export class World {
       m.userData.fade?.dispose()
       if (m instanceof T.InstancedMesh) m.dispose()
     })
+    this.bend.dispose()
+    this.lines.dispose()
+    this.beacon.dispose()
+    this.beaconShape.dispose()
     this.branding.dispose()
     this.runner.dispose()
     this.haze.geometry.dispose()

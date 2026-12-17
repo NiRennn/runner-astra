@@ -1,6 +1,7 @@
 import type { Asset, BrandConfig } from '../brands/schema'
 
 const fields: Record<Asset, [string, string]> = {
+  loading: ['Фон загрузки', 'Заставка во весь экран'],
   logo: ['Логотип', '4:1 · Меню и финиш'],
   billboard: ['Билборд', '1:1 · Вдоль трассы'],
   banner: ['Вывеска', '4:1 · Фасады'],
@@ -13,7 +14,7 @@ const fields: Record<Asset, [string, string]> = {
   collect: ['Подбор предмета', 'MP3 · Короткий эффект'],
   font: ['Шрифт', 'WOFF2 · Кириллица'],
 }
-async function encode(file: File, kind: Asset) {
+export async function encode(file: File, kind: Asset) {
   if (file.size > 8 * 1024 * 1024) throw Error('Максимальный размер файла 8 МБ')
   const audio = kind === 'music' || kind === 'collect'
   const mime = kind === 'font' ? 'font/woff2' : audio ? 'audio/mpeg' : file.type

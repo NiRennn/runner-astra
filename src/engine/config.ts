@@ -17,7 +17,6 @@ export const C = {
   margin: 0.13,
   safe: 4,
   view: 115,
-  roofShare: 0.5,
   behind: 26,
   magnet: 8,
   double: 10,
@@ -37,7 +36,8 @@ export const roof = shapes.train.top
 export const car = shapes.train.length
 export const roofGap = 5
 export const skinNames = ['Искра', 'Мята', 'Комета', 'Фантом']
-export const speedAt = (d: number) => Math.min(C.max, Math.sqrt(C.start ** 2 + 2 * C.accel * d))
+export const speedAt = (d: number, rules: Pick<typeof C, 'max' | 'start' | 'accel'> = C) =>
+  Math.min(rules.max, Math.sqrt(rules.start ** 2 + 2 * rules.accel * d))
 export const jumpTime = (2 * C.jump) / C.gravity
 export const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n))
 export const points = (d: number, coins: number, double: boolean) =>

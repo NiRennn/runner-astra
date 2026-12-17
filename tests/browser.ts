@@ -54,6 +54,7 @@ async function check(prod: boolean) {
     await click('nextSkin')
     await shot('comet')
     await page.locator('.purchase').click()
+    await page.locator('.unlock').waitFor()
     await page.reload()
     await state('MENU')
     assert.equal(await page.locator('#skinName').textContent(), 'Комета')
@@ -77,6 +78,8 @@ async function check(prod: boolean) {
         .filter({ hasText: String(n) })
         .click()
     assert.equal(await page.locator('#skinName').textContent(), 'Фантом')
+    await page.locator('.unlock').waitFor()
+    await page.waitForTimeout(380)
     await shot('phantom')
     await click('prevSkin')
     if (!prod) {
@@ -110,48 +113,26 @@ async function check(prod: boolean) {
         ['air', 191],
         ['landing', 205],
         ['down', 231],
+        ['metro', 242],
+        ['tunnel', 309],
+        ['alpine', 488],
+        ['port', 780],
+        ['canyon', 1050],
         ['portrait-ramp', 115],
         ['portrait-roof', 180],
+        ['portrait-tunnel', 343],
       ] as const) {
         if (name.startsWith('portrait-')) await page.setViewportSize({ width: 390, height: 844 })
         const status = await page.evaluate(async (end) => {
-          const { gapCenter, elevated } = (await import(
-            '/src/engine/generation/roofs.ts' as string
-          )) as typeof import('../src/engine/generation/roofs')
+          const { Autoplay } = (await import(
+            '/tests/autoplay.ts' as string
+          )) as typeof import('./autoplay')
           const { g, world } = rail
           g.pause()
           g.start(11)
-          const used = new Set()
-          let leg = 0,
-            airborne = false
-          for (let i = 0; i < 2000 && g.distance < end && g.state === 'RUNNING'; i++) {
-            const row = g.rows[0]
-            const seconds = (row.d - g.distance) / g.speed
-            if (seconds > 0 && seconds < 0.55 && g.player.target !== 2.5 * row.lane)
-              g.action(g.player.target > 2.5 * row.lane ? 'left' : 'right')
-            if (!used.has(row) && seconds < 0.42) {
-              used.add(row)
-              const cell = row.cells[row.lane + 1]
-              if (cell === 'j') g.action('jump')
-              if (cell === 's') g.action('down')
-              leg = 0
-            }
-            if (elevated(row) && leg < row.route.length - 1) {
-              const toGap = (gapCenter(row, leg) - g.distance) / g.speed
-              if (!airborne && toGap < 0.45) {
-                g.action('jump')
-                airborne = true
-              }
-              if (airborne && toGap < 0.14) {
-                const delta = row.route[leg + 1] - row.route[leg]
-                if (delta) g.action(delta > 0 ? 'right' : 'left')
-                airborne = false
-                leg++
-              }
-            }
-            g.step(1 / 120)
-          }
-          if (g.state !== 'RUNNING') throw Error('Столкновение на ' + g.distance)
+          const bot = new Autoplay()
+          for (let i = 0; i < 12000 && g.distance < end; i++) bot.tick(g)
+          if (g.distance < end) throw Error('Не достигнута отметка ' + end)
           world.draw(g, 0.3)
           world.draw(g, 0.12)
           g.pause()

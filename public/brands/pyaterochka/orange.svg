@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<rect width="512" height="512" fill="#e03b37"/><path fill="#ff9e2c" d="M0 0h512L0 288zM512 512H0l512-112z"/>
+<circle cx="256" cy="197" r="131" fill="#ffdc50"/><circle cx="256" cy="197" r="105" fill="#ff8f00" stroke="white" stroke-width="9"/><path stroke="white" stroke-width="7" d="M256 91v212M150 197h212m-180-74 148 148m0-148L182 271"/><text x="256" y="435" font-size="82" fill="white" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900">ЦИТРУС</text></svg>

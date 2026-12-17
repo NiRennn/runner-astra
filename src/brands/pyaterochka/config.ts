@@ -3,6 +3,8 @@ import type { BrandConfig } from '../schema'
 const art = '/brands/pyaterochka/'
 export const shop: BrandConfig = {
   ...base,
+  landscape: { ...base.landscape, first: 'port' },
+  billboards: [art + 'pear.svg', art + 'orange.svg'],
   id: 'pyaterochka',
   title: 'Забег за покупками',
   label: 'Пятёрочка',
@@ -20,6 +22,7 @@ export const shop: BrandConfig = {
   assets: {
     ...base.assets,
     logo: art + 'logo.svg',
+    loading: art + 'orchard.svg',
     billboard: art + 'poster.svg',
     banner: art + 'strip.svg',
     train: art + 'strip.svg',

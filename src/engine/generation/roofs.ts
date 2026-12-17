@@ -76,10 +76,15 @@ export function addTrains(row: RoofRow, objects: Item[]) {
   }
 }
 
-export function placeRoofToken(row: RoofRow, token: Token, forceSpeed?: number) {
+export function placeRoofToken(
+  row: RoofRow,
+  token: Token,
+  forceSpeed?: number,
+  rules?: import('../settings').Race,
+) {
   const i = gapIndex(row, token.d)
   const center = gapCenter(row, i)
-  const t = (token.d - center) / (forceSpeed ?? speedAt(center))
+  const t = (token.d - center) / (forceSpeed ?? speedAt(center, rules))
   const progress = clamp(0.5 + t / (jumpTime * 0.75), 0, 1)
   const from = row.route[i],
     to = row.route[i + 1]

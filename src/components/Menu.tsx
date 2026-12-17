@@ -1,3 +1,4 @@
+import { Unlock } from './Unlock'
 import { BrandTitle } from './BrandTitle'
 import { SkinAction } from './SkinAction'
 import { Button } from './Button'
@@ -39,6 +40,7 @@ export function Menu() {
       </div>
       <BrandTitle />
       <SkinPicker />
+      <Unlock />
       <div className="bottom">
         <SkinAction>
           <Button className="primary" command="start">

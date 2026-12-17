@@ -1,6 +1,10 @@
+import { regular, scenic } from '../../engine/settings.ts'
 import type { BrandConfig } from '../schema'
 export const base: BrandConfig = {
   version: 1,
+  race: regular,
+  landscape: scenic,
+  billboards: ['/brands/default/drift.svg', '/brands/default/sun.svg', '/brands/default/bolt.svg'],
   id: 'default',
   title: 'Rail Dash',
   label: 'Rail Dash',
@@ -18,6 +22,7 @@ export const base: BrandConfig = {
   mechanic: 'classic',
   assets: {
     logo: '',
+    loading: '',
     billboard: '',
     banner: '',
     train: '',

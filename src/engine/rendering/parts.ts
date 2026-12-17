@@ -55,7 +55,9 @@ export function box(
     )
   return part(
     p,
-    geo('box', () => new T.BoxGeometry()),
+    d >= 8
+      ? geo('longBox', () => new T.BoxGeometry(1, 1, 1, 1, 1, 8))
+      : geo('box', () => new T.BoxGeometry()),
     c,
     x,
     y,

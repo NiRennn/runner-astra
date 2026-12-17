@@ -188,6 +188,8 @@ export function city(index: number) {
   const rail = surface(),
     road = street()
   for (const g of [rail, road]) for (const mesh of g.children) mesh.receiveShadow = true
-  p.add(rail, road)
-  return p
+  p.name = 'coast'
+  const tile = group()
+  tile.add(p, rail, road)
+  return tile
 }

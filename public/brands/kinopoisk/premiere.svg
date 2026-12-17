@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#110f2b"/><stop offset=".58" stop-color="#302150"/>
+      <stop offset=".93" stop-color="#fe6731"/><stop offset="1" stop-color="#ffac46"/>
+    </linearGradient>
+    <linearGradient id="beam" x2="0" y2="1">
+      <stop stop-color="#f8acff" stop-opacity="0"/><stop offset="1" stop-color="#ffc38e" stop-opacity=".54"/>
+    </linearGradient>
+    <pattern id="stars" width="216" height="166" patternUnits="userSpaceOnUse">
+      <path d="M75 41h4v4h-4zM175 89h2v2h-2zM22 104h3v3h-3z" fill="#ffeac4"/>
+      <path d="M126 120l2 7 7 2-7 2-2 7-2-7-7-2 7-2z" fill="#fd914f"/>
+    </pattern>
+    <pattern id="city" width="366" height="350" patternUnits="userSpaceOnUse" y="650">
+      <path fill="#191631" d="M0 350V228h48V114h30V51h6v63h25v55h40v74h13v-34h43v-60h70v85h17v-39h64v33h10v122z"/>
+      <path stroke="#ff883c" stroke-width="8" stroke-dasharray="14 12" d="M60 143h44m-44 23h44m118 24h48m-48 18h48m40 29h32M4 278h158"/>
+    </pattern>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1600v1000H0z"/>
+  <path fill="url(#stars)" opacity=".8" d="M0 0h1600v305H0z"/>
+  <path fill="url(#beam)" d="M623 920L112 10h312zM964 910l145-900h318zM640 914l415-586h203zM971 918L352 319h218z"/>
+  <path fill="url(#city)" d="M0 650h1600v350H0z"/>
+  <path fill="#0f1028" d="M0 980l800-72 800 72v20H0z"/>
+  <path fill="#ff6d13" d="M675 1000l125-92 125 92z"/>
+</svg>

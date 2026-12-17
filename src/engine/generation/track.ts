@@ -1,3 +1,4 @@
+import { regular, type Race } from '../settings'
 import type { Row, Token, Item, Spec, Pattern, Hazard } from '../types'
 import { C, jumpTime, shapes, speedAt, rampLength, car, roof, roofGap } from '../config'
 import {
@@ -53,11 +54,13 @@ function rowSize(cells: string) {
   for (const c of cells) if (kinds[c]) r = Math.max(r, pad(shapes[kinds[c]]))
   return r
 }
-function entry(row: Row) {
+export function entry(row: Row) {
   return elevated(row) ? C.halfDepth : rowSize(row.cells)
 }
 export function exit(row: Row) {
-  return elevated(row) ? roofEnd(row) + C.halfDepth : row.d + rowSize(row.cells)
+  return elevated(row)
+    ? roofEnd(row) + C.halfDepth
+    : row.d + rowSize(row.cells) + (row.incoming === undefined ? 0 : approach)
 }
 function actionTime(c: string) {
   return c === 'j' ? jumpTime : c === 's' ? C.slide : 0
@@ -91,8 +94,15 @@ export function validPair(a: Row, b: Row, v: number) {
     return false
   return (b.d - exit(a) - entry(b)) / v >= required(a, b)
 }
+export const approach = 22
 const initial = { cells: '...', lane: 0, d: 0 }
-export function layout(pattern: Pattern, prev: Row = initial, difficulty = 1, forceSpeed?: number) {
+export function layout(
+  pattern: Pattern,
+  prev: Row = initial,
+  difficulty = 1,
+  forceSpeed?: number,
+  rules: Race = regular,
+) {
   let last = prev
   const rows = []
   for (const [cells, lane, destinations] of pattern.rows) {
@@ -102,9 +112,13 @@ export function layout(pattern: Pattern, prev: Row = initial, difficulty = 1, fo
       row.gap = roofGap
     }
     // bound speed through the next row under constant acceleration
-    const v = forceSpeed ?? speedAt(exit(last) + C.view)
+    const v = forceSpeed ?? speedAt(exit(last) + C.view, rules)
     if (v < pattern.min || v > pattern.max || !pattern.entries.includes(exitLane(prev))) return null
-    const seconds = required(last, row) + 0.22 * (1 - difficulty) + 0.035
+    const seconds =
+      required(last, row) +
+      0.22 * (1 - difficulty) +
+      0.035 +
+      Math.max(0, 50 - rules.challenge) * 0.009
     row.d = exit(last) + entry(row) + seconds * v
     if (!validPair(last, row, v)) return null
     rows.push(row)
@@ -126,10 +140,10 @@ export const patterns = specs.map<Pattern>(([name, level, ...rows]) => ({
   },
 }))
 // Travel time from the starting line, including the capped-speed section.
-function elapsed(d: number, forceSpeed?: number) {
+function elapsed(d: number, forceSpeed: number | undefined, rules: Race) {
   if (forceSpeed) return d / forceSpeed
-  const capDistance = (C.max ** 2 - C.start ** 2) / (2 * C.accel)
-  return (speedAt(d) - C.start) / C.accel + Math.max(0, d - capDistance) / C.max
+  const capDistance = (rules.max ** 2 - rules.start ** 2) / (2 * rules.accel)
+  return (speedAt(d, rules) - rules.start) / rules.accel + Math.max(0, d - capDistance) / rules.max
 }
 export class Track {
   seed: number
@@ -141,7 +155,10 @@ export class Track {
   roofSeconds: number
   bonusAt: number
   bonusIndex: number
-  constructor(seed: number, training = true, forceSpeed?: number) {
+  private expressAt = 100
+  readonly rules: Race
+  constructor(seed: number, training = true, forceSpeed?: number, rules: Race = regular) {
+    this.rules = rules
     this.seed = seed >>> 0
     this.forceSpeed = forceSpeed
     this.last = { ...initial }
@@ -157,13 +174,17 @@ export class Track {
     return this.seed / 4294967296
   }
   next() {
+    const { rules } = this
     const prev = this.last,
-      v = this.forceSpeed ?? speedAt(prev.d)
-    const diff = Math.min(1, Math.max(0, (v - C.start) / (C.max - C.start)))
+      v = this.forceSpeed ?? speedAt(prev.d, rules)
+    const diff = Math.min(
+      1,
+      Math.max(0, (v - rules.start) / (rules.max - rules.start) + (rules.challenge - 50) / 100),
+    )
     const intro = this.training && this.index < 3
     const firstRoof = this.index === (this.training ? 3 : 0)
-    const total = elapsed(exit(prev), this.forceSpeed)
-    const deficit = total * C.roofShare - this.roofSeconds
+    const total = elapsed(exit(prev), this.forceSpeed, rules)
+    const deficit = total * rules.roofShare - this.roofSeconds
     // Keep alternating rail challenges and roof runs, correcting for the
     // actual duration of past segments instead of counting patterns.
     const wantRoof = firstRoof || (!intro && deficit > (elevated(prev) ? 3.5 : 0))
@@ -181,10 +202,21 @@ export class Track {
       : firstRoof
         ? patterns.find((p) => p.name === 'board')!
         : choices[Math.floor(this.random() * choices.length)]
-    const rows = layout(p, prev, diff, this.forceSpeed)
+    const rows = layout(p, prev, diff, this.forceSpeed, rules)
     if (!rows) throw Error('Недопустимый участок ' + p.name)
+    // Reserve the entire approach on the last row, outside the route and roof landings.
+    const last = rows.at(-1)!
+    if (!intro && !elevated(last) && rules.traffic > 0 && last.d >= this.expressAt) {
+      const other = lanes.filter((l) => l !== last.lane)
+      last.incoming = other[(this.seed >>> 12) % 2]
+      const chars = [...last.cells]
+      chars[last.incoming + 1] = 't'
+      last.cells = chars.join('')
+      last.d += car / 2 + C.halfDepth
+      this.expressAt = last.d + 80 + (100 - rules.traffic) * 3
+    }
     if (this.index === 0) {
-      const safeEnd = C.safe * v + 0.5 * C.accel * C.safe ** 2
+      const safeEnd = C.safe * v + 0.5 * rules.accel * C.safe ** 2
       const extra = Math.max(0, safeEnd + 4 + entry(rows[0]) - rows[0].d)
       for (const row of rows) row.d += extra
     }
@@ -199,12 +231,20 @@ export class Track {
       const up = elevated(row)
       if (up) {
         this.roofSeconds +=
-          elapsed(roofEnd(row), this.forceSpeed) - elapsed(roofStart(row), this.forceSpeed)
+          elapsed(roofEnd(row), this.forceSpeed, rules) -
+          elapsed(roofStart(row), this.forceSpeed, rules)
         addTrains(row, objects)
       } else
         for (const l of lanes) {
           const kind = kinds[cells[l + 1]]
-          if (kind) objects.push({ kind, x: l * C.lane, d, obstacle: true })
+          if (kind)
+            objects.push({
+              kind,
+              x: l * C.lane,
+              d,
+              obstacle: true,
+              ...(l === row.incoming ? { meet: d } : {}),
+            })
         }
       const prevEnd = exit(this.last)
       const start =
@@ -214,7 +254,7 @@ export class Track {
       const end = exit(row)
       const step = 2.05 + v * 0.035
       for (let pos = d + Math.floor((end - d) / step) * step; pos >= start; pos -= step) {
-        const t = (pos - d) / (this.forceSpeed ?? speedAt(d))
+        const t = (pos - d) / (this.forceSpeed ?? speedAt(d, rules))
         let y = 0.84
         if (cells[lane + 1] === 'j')
           y += Math.max(0, C.jump ** 2 / (2 * C.gravity) - 0.5 * C.gravity * t * t)
@@ -227,10 +267,10 @@ export class Track {
             : t < -Math.max(jumpTime, C.slide) / 2 - 0.06)
         ) {
           kind = (['magnet', 'shield', 'double'] as const)[this.bonusIndex++ % 3]
-          this.bonusAt = pos + v * (6 + this.random() * 3)
+          this.bonusAt = pos + v * (rules.bonus + this.random() * 3)
         }
         const token: Token = { kind, x, y, d: pos }
-        if (up) placeRoofToken(row, token, this.forceSpeed)
+        if (up) placeRoofToken(row, token, this.forceSpeed, rules)
         objects.push(token)
       }
       this.last = row

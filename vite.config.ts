@@ -17,16 +17,17 @@ export default defineConfig(({ mode, command }) => {
   // Keep large binary uploads out of the JavaScript bundle. SVG stays in image context.
   const uploads = new Map<string, Buffer>()
   if (command === 'build' && selected) {
-    for (const key of assets) {
-      const url = selected.assets[key]
+    function emitUpload(url: string, key: string) {
       const match =
         /^data:(?:audio|image|font)\/(mpeg|mp3|wav|ogg|jpeg|png|webp|woff2);base64,/.exec(url)
-      if (!match) continue
+      if (!match) return url
       const ext = match[1] === 'mpeg' ? 'mp3' : match[1]
       const name = 'uploads/' + key + '.' + ext
       uploads.set(name, Buffer.from(url.slice(match[0].length), 'base64'))
-      selected.assets[key] = '/' + name
+      return '/' + name
     }
+    for (const key of assets) selected.assets[key] = emitUpload(selected.assets[key], key)
+    selected.billboards = selected.billboards.map((url, i) => emitUpload(url, 'board-' + i))
   }
   const brands = selected ? [selected] : all
   return {
@@ -45,7 +46,7 @@ export default defineConfig(({ mode, command }) => {
         generateBundle() {
           if (!selected) return
           const files = new Set([
-            ...Object.values(selected.assets)
+            ...[...Object.values(selected.assets), ...selected.billboards]
               .filter((x) => x.startsWith('/'))
               .map((x) => x.slice(1)),
             ...readdirSync('public').filter((x) => x.endsWith('.txt')),

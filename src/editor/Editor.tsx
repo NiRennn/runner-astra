@@ -1,3 +1,4 @@
+import { Tuning, Scenery, Posters } from './Tuning'
 import { useEffect, useRef, useState } from 'react'
 import { catalog } from '../brands/active'
 import {
@@ -327,6 +328,16 @@ export default function Editor() {
                 />
               </label>
               {assets('logo')}
+              <h2>Загрузка</h2>
+              {assets('loading')}
+              <button
+                onClick={() => {
+                  connect(false)
+                  reload(generation + 1)
+                }}
+              >
+                Показать заставку
+              </button>
               <h2>Палитра</h2>
               {colors('primary', 'secondary', 'accent')}
               <h2>Бренд</h2>
@@ -367,6 +378,7 @@ export default function Editor() {
                   </button>
                 ))}
               </div>
+              <Scenery value={brand.landscape} change={(landscape) => patch({ landscape })} />
               <h2>Окружение</h2>
               <div className="switch">
                 {(['day', 'night'] as const).map((v) => (
@@ -396,7 +408,13 @@ export default function Editor() {
               {colors('fog', 'wagon')}
               {assets('sky')}
               <h2>Рекламные поверхности</h2>
-              {assets('billboard', 'banner', 'train')}
+              {assets('billboard')}
+              <Posters
+                urls={brand.billboards}
+                change={(billboards) => patch({ billboards })}
+                error={setError}
+              />
+              {assets('banner', 'train')}
               <h2>Персонаж</h2>
               <p>Цвета стартового скина</p>
               {colors('cap', 'hoodie')}
@@ -405,6 +423,7 @@ export default function Editor() {
           )}
           {tab === 'Игра' && (
             <>
+              <Tuning race={brand.race} change={(race) => patch({ race })} />
               <h2>Механика забега</h2>
               {mechanics.map((m) => (
                 <button

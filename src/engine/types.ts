@@ -21,7 +21,7 @@ export type Action =
 export type Emit = (key: SoundKey | 'piece' | 'trained', x?: number, y?: number) => void
 export type Hazard = keyof typeof shapes
 type Base = { x: number; d: number; hit?: boolean; flying?: boolean; ramp?: boolean }
-export type Obstacle = Base & { obstacle: true; kind: Hazard; y?: number }
+export type Obstacle = Base & { obstacle: true; meet?: number; kind: Hazard; y?: number }
 export type Token = Base & {
   obstacle?: false
   kind: Fruit | 'piece' | 'coin' | 'magnet' | 'shield' | 'double'
@@ -33,6 +33,7 @@ export type Row = {
   lane: number
   d: number
   endsIntro?: boolean
+  incoming?: number
   route?: number[]
   gap?: number
 }

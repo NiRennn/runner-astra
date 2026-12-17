@@ -516,3 +516,92 @@ form.copy span {
     font-size: 10px;
   }
 }
+.slider,
+.flag {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 12px 0;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.slider {
+  margin-top: 19px;
+}
+.slider output {
+  color: #495668;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.slider input {
+  width: 100%;
+  margin: 2px 0;
+  cursor: pointer;
+  accent-color: #273143;
+}
+.flag input {
+  width: 34px;
+  height: 20px;
+  appearance: none;
+  border-radius: 20px;
+  background: #d6dbe2;
+  padding: 3px;
+  cursor: pointer;
+}
+.flag input:checked {
+  background: #263244;
+}
+.flag input:before {
+  content: '';
+  display: block;
+  width: 14px;
+  height: 14px;
+  background: white;
+  border-radius: 50%;
+}
+.flag input:checked:before {
+  transform: translateX(14px);
+  background: #c2f35b;
+}
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.gallery div {
+  position: relative;
+}
+.gallery img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.gallery button {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  background: #142134dd;
+  color: white;
+  border: 1px solid #fff9;
+  border-radius: 50%;
+  width: 21px;
+  height: 21px;
+  padding: 0;
+}
+.add-posters {
+  border: 1px dashed #94a4b9;
+  border-radius: 10px;
+  text-align: center;
+  padding: 11px;
+  cursor: pointer;
+  margin: 8px 0 16px;
+}
+.add-posters input {
+  opacity: 0;
+  width: 1px;
+  position: absolute;
+}
+.add-posters:focus-within {
+  outline: 2px solid #6889fb;
+}

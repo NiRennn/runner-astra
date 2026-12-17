@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type { BrandConfig } from '../../brands/schema'
+import { box } from './parts'
 import { geometry } from './models'
 
 type Slot = 'train' | 'banner' | 'billboard' | 'backpack' | 'coin'
@@ -49,6 +50,10 @@ export class Branding {
     backpack: new Surface(),
     coin: new Surface(),
   }
+  private posters = new Map<string, Surface>()
+  private boards: T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial>[] = []
+  private order: Surface[] = []
+  private offset = 0
   private wagon = ''
   private stock
   private painted = new Map<string, number[]>()
@@ -58,6 +63,10 @@ export class Branding {
     private redraw: () => void,
   ) {
     this.stock = tokens.material
+  }
+  bindMaterials(bind: (m: T.Material) => void) {
+    for (const s of this.posters.values()) bind(s.material)
+    for (const s of Object.values(this.slots)) bind(s.material)
   }
   private mount(
     parent: T.Object3D,
@@ -73,11 +82,19 @@ export class Branding {
     panel.position.set(x, y, z)
     panel.scale.set(w, h, 1)
     panel.rotation.y = yaw
+    panel.name = key
     parent.add(panel)
+    if (key === 'billboard') {
+      // The panel is scaled to its artwork. The frame and post follow its yaw and visibility.
+      box(panel, 0x20304a, 0, 0, -0.116, 1.065, 1.065, 0.19)
+      box(panel, 0x354763, 0, -(y / h + 0.51) / 2, -0.12, 0.084, y / h - 0.49, 0.27)
+      box(panel, 0x16263d, 0, -y / h + 0.15, -0.12, 0.17, 0.3, 0.43)
+      this.boards.push(panel)
+    }
   }
   city(parent: T.Group, index: number) {
     const side = index % 2 ? 1 : -1
-    this.mount(parent, 'billboard', 5.7 * side, 7.05, -4, 3.12, 3.12, -side * 0.51)
+    this.mount(parent, 'billboard', 5.12 * side, 6.52, 4.4, 2.67, 2.67, -side * 0.65)
     this.mount(parent, 'banner', -6.34 * side, 3.62, 5, 4.92, 1.23, side * 1.17)
   }
   pack(parent: T.Group) {
@@ -94,8 +111,49 @@ export class Branding {
     for (const s of [-1, 1])
       this.mount(parent, 'train', 1.274 * s, 1.09, 2.5, 3.6, 0.9, (s * Math.PI) / 2)
   }
-  configure({ theme, assets }: BrandConfig) {
-    for (const k of Object.keys(this.slots) as Slot[]) this.slots[k].set(assets[k], this.redraw)
+  shuffle() {
+    this.offset++
+    for (const board of this.boards) board.userData.chunk = undefined
+    this.order = [...this.posters.values()]
+    for (let i = this.order.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      ;[this.order[i], this.order[j]] = [this.order[j], this.order[i]]
+    }
+  }
+  assign(index: number, chunk: number, visible: boolean) {
+    const board = this.boards[index]
+    const n = this.order.length
+    board.visible = visible && n > 0
+    if (!n) return
+    if (board.userData.chunk === chunk && board.userData.epoch === this.offset) return
+    const neighbours = this.boards.filter(
+      (b) => b !== board && Math.abs(chunk - b.userData.chunk) === 1,
+    )
+    const choices = this.order.filter((p) => !neighbours.some((b) => b.material === p.material))
+    const pool = choices.length ? choices : this.order
+    board.material = pool[Math.floor(Math.random() * pool.length)].material
+    board.userData.chunk = chunk
+    board.userData.epoch = this.offset
+  }
+  configure({ theme, assets, billboards }: BrandConfig) {
+    const urls = new Set([assets.billboard, ...billboards].filter(Boolean))
+    let changed = false
+    for (const [url, s] of this.posters)
+      if (!urls.has(url)) {
+        s.dispose()
+        this.posters.delete(url)
+        changed = true
+      }
+    for (const url of urls)
+      if (!this.posters.has(url)) {
+        const s = new Surface()
+        s.set(url, this.redraw)
+        this.posters.set(url, s)
+        changed = true
+      }
+    if (changed) this.shuffle()
+    for (const k of Object.keys(this.slots) as Slot[])
+      if (k !== 'billboard') this.slots[k].set(assets[k], this.redraw)
     this.tokens.geometry = assets.coin ? this.coinGeo : geometry('coin')
     this.tokens.material = assets.coin ? this.slots.coin.material : this.stock
     if (this.wagon === theme.wagon) return
@@ -131,6 +189,7 @@ export class Branding {
   }
   dispose() {
     for (const surface of Object.values(this.slots)) surface.dispose()
+    for (const surface of this.posters.values()) surface.dispose()
     this.plane.dispose()
     this.coinGeo.dispose()
   }

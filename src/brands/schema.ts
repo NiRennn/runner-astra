@@ -1,7 +1,9 @@
+import { landscapeOptions, raceOptions, type Landscape, type Race } from '../engine/settings.ts'
 export const mechanics = ['classic', 'cinema', 'basket'] as const
 export type Mechanic = (typeof mechanics)[number]
 export const assets = [
   'logo',
+  'loading',
   'billboard',
   'banner',
   'train',
@@ -18,6 +20,9 @@ export const colors = ['primary', 'secondary', 'accent', 'fog', 'cap', 'hoodie',
 export type ThemeColor = (typeof colors)[number]
 export interface BrandConfig {
   version: 1
+  race: Race
+  landscape: Landscape
+  billboards: string[]
   id: string
   title: string
   label: string
@@ -51,7 +56,7 @@ export function parseBrand(data: unknown): BrandConfig {
     theme[k] = value
   }
   for (const k of assets) {
-    const url = b.assets?.[k]
+    const url = b.assets?.[k] ?? (k === 'loading' ? '' : undefined)
     const mime =
       k === 'music' || k === 'collect'
         ? 'audio/(mpeg|mp3|wav|ogg)'
@@ -69,7 +74,23 @@ export function parseBrand(data: unknown): BrandConfig {
       throw Error('Некорректный ресурс ' + k)
     resources[k] = url
   }
+  const billboards: unknown = b.billboards ?? []
+  if (
+    !Array.isArray(billboards) ||
+    billboards.length > 12 ||
+    !billboards.every(
+      (url) =>
+        typeof url === 'string' &&
+        (/^\/[a-z\d_-]+(?:\/[a-z\d_-]+)*\.(png|jpe?g|webp|svg)$/i.test(url) ||
+          /^data:image\/(png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+/]+=*$/.test(url)),
+    ) ||
+    billboards.reduce((size, url) => size + url.length, 0) > 24 * 1024 * 1024
+  )
+    throw Error('Проверьте изображения билбордов')
   return {
+    race: raceOptions(b.race),
+    landscape: landscapeOptions(b.landscape),
+    billboards,
     id: b.id,
     route: b.route ?? 'rail',
     title: b.title,

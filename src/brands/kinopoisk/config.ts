@@ -3,6 +3,8 @@ import type { BrandConfig } from '../schema'
 const art = '/brands/kinopoisk/'
 export const cinema: BrandConfig = {
   ...base,
+  landscape: { ...base.landscape, first: 'metro' },
+  billboards: [art + 'space.svg', art + 'sunset.svg'],
   id: 'kinopoisk',
   title: 'Киномарафон',
   label: 'Кинопоиск',
@@ -20,6 +22,7 @@ export const cinema: BrandConfig = {
   assets: {
     ...base.assets,
     logo: art + 'logo.svg',
+    loading: art + 'premiere.svg',
     billboard: art + 'poster.svg',
     banner: art + 'strip.svg',
     train: art + 'strip.svg',

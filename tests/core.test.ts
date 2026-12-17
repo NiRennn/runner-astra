@@ -8,7 +8,10 @@ import { useGameStore } from '../src/store'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Track, patterns, layout, validPair, exit } from '../src/engine/generation/track.ts'
-import { gapCenter, elevated, roofStart, roofEnd } from '../src/engine/generation/roofs.ts'
+import { Autoplay } from './autoplay'
+import { presets, regular, scenic } from '../src/engine/settings'
+import { placeAt } from '../src/engine/rendering/districts'
+import { elevated, roofStart, roofEnd } from '../src/engine/generation/roofs.ts'
 import { fixedSteps } from '../src/engine/loop.ts'
 import { Game } from '../src/engine/game.ts'
 import {
@@ -124,64 +127,23 @@ test('крыши и перелёты занимают около половин�
 })
 test('контрольный маршрут средствами игрока, без бонусов, 100 км и 100 перезапусков', () => {
   const g = run()
-  let roofTicks = 0,
-    jumps = 0,
-    turns = 0,
-    leg = 0,
-    max = 0,
-    tail,
-    newrow,
-    acted
+  const bot = new Autoplay()
+  let max = 0,
+    tail
   g.collect = () => {}
   for (let i = 0; i < 100; i++) {
     g.pause()
     g.start(i)
   }
   for (let i = 0; i < 500000 && g.distance < 100000; i++) {
-    const row = g.rows[0]
-    if (row !== newrow) {
-      acted = false
-      newrow = row
-      leg = 0
-    }
-    const time = (row.d - g.distance) / g.speed
-    if (time < 0.57 && time > 0 && g.player.target !== row.lane * C.lane)
-      g.action(g.player.target < row.lane * C.lane ? 'right' : 'left')
-    const cmd = row.cells[row.lane + 1]
-    if (elevated(row)) {
-      if (leg < row.route.length - 1) {
-        const seconds = (gapCenter(row, leg) - g.distance) / g.speed
-        if (!acted && seconds < jumpTime / 2) {
-          assert.ok(g.player.grounded)
-          assert.equal(g.player.y, roof)
-          g.action('jump')
-          acted = true
-          jumps++
-        }
-        if (acted && seconds < 0.14) {
-          const dx = row.route[leg + 1] - row.route[leg]
-          if (dx) {
-            g.action(dx > 0 ? 'right' : 'left')
-            turns++
-          }
-          leg++
-          acted = false
-        }
-      }
-      if (g.player.y >= roof && g.distance >= roofStart(row) && g.distance < roofEnd(row))
-        roofTicks++
-    } else if (!acted && time < (cmd === 'j' ? jumpTime : C.slide) / 2) {
-      acted = true
-      if (cmd === 'j' || cmd === 's') g.action(cmd === 'j' ? 'jump' : 'down')
-    }
-    g.step(C.dt)
-    assert.equal(g.state, 'RUNNING', 'метр ' + g.distance + ' ' + g.reason)
+    bot.tick(g)
     max = Math.max(max, g.objects.length)
     if (i === 300000) tail = g.pool.length + g.objects.length
   }
   assert.ok(g.distance >= 100000)
   assert.ok(max < 180)
   assert.equal(tail, g.pool.length + g.objects.length)
+  const { roofTicks, jumps, turns } = bot
   const ratio = (roofTicks * C.dt) / g.time
   assert.ok(ratio > 0.48 && ratio < 0.52)
   assert.ok(jumps > 600 && turns > 300)
@@ -533,4 +495,69 @@ test('В корзине учитываются разные фрукты, бон
   assert.equal(g.mission.completed, 1)
   assert.equal(g.mission.progress, 0)
   assert.equal(g.coins, 0)
+})
+
+test('Уровни сложности, крайние настройки, встречные поезда и пауза', () => {
+  for (const rules of [
+    ...Object.values(presets),
+    { ...regular, start: 18, max: 20, traffic: 100, roofShare: 0.65, challenge: 100, accel: 0.5 },
+    { ...regular, traffic: 0, roofShare: 0.25, challenge: 0, accel: 0.1 },
+  ]) {
+    const g = new Game(),
+      bot = new Autoplay()
+    g.start(11, true, 0, rules)
+    g.collect = () => {}
+    let moving = false
+    assert.equal(g.speed, rules.start)
+    for (let i = 0; i < 50000 && g.distance < 5000; i++) {
+      if (!moving) {
+        const train = g.objects.find(
+          (o) => o.obstacle && o.meet !== undefined && o.d - g.distance < 30,
+        )
+        if (train) {
+          const d = train.d
+          assert.equal(train.kind, 'train')
+          g.pause()
+          g.step(C.dt)
+          assert.equal(train.d, d)
+          g.resume()
+          bot.tick(g)
+          assert.ok(train.d < d)
+          moving = true
+        }
+      }
+      bot.tick(g)
+    }
+    assert.ok(g.distance >= 5000)
+    assert.equal(moving, rules.traffic > 0)
+    assert.equal(g.speed, rules.max)
+  }
+})
+test('Смена районов, независимое отключение мостов и тоннелей', () => {
+  const plain = { ...scenic, bridges: false, tunnels: false }
+  assert.deepEqual(
+    [0, 10, 20, 30, 40, 50].map((i) => placeAt(plain, i)),
+    ['coast', 'metro', 'alpine', 'port', 'canyon', 'coast'],
+  )
+  assert.equal(placeAt(scenic, 4), 'bridge')
+  assert.equal(placeAt(scenic, 13), 'tunnel')
+  assert.equal(placeAt({ ...plain, rotate: false, first: 'port' }, 50), 'port')
+})
+test('Старые проекты загружаются, неверные настройки и плакаты отклоняются', () => {
+  const legacy = {
+    ...base,
+    race: undefined,
+    landscape: undefined,
+    billboards: undefined,
+    assets: { ...base.assets, loading: undefined },
+  }
+  const config = parseBrand(legacy)
+  assert.deepEqual(config.race, regular)
+  assert.deepEqual(config.landscape, scenic)
+  assert.deepEqual(config.billboards, [])
+  assert.equal(config.assets.loading, '')
+  assert.throws(() => parseBrand({ ...base, race: { ...regular, accel: 0 } }))
+  assert.throws(() => parseBrand({ ...base, landscape: { ...scenic, first: 'invalid' } }))
+  assert.throws(() => parseBrand({ ...base, billboards: ['https://example.org/ad.jpg'] }))
+  assert.throws(() => parseBrand({ ...base, billboards: Array(13).fill('/image.svg') }))
 })
